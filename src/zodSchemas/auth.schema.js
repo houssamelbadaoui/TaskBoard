@@ -23,3 +23,9 @@ export const registerSchema = z
     message: "Passwords do not match",
     path: ["confirmedPassword"],
   });
+
+// define login validation schema
+export const loginSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(1),
+});

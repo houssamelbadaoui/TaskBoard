@@ -3,7 +3,8 @@ import session from "express-session";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import authRoute from "./routes/auth.register"; // endpoint for registration
+import registerRoute from "./routes/auth.register"; // endpoint for registration
+import loginRoute from "./routes/auth.login";
 
 const app = express();
 
@@ -31,8 +32,11 @@ app.use(
   }),
 );
 
-// register authentication route
-app.use("/api/auth", authRoute);
+// mount register authentication route
+app.use("/api/auth", registerRoute);
+
+// mounth login route
+app.use("/api/auth", loginRoute);
 
 // serve the register page
 app.get("/register", (req, res) => {
