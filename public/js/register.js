@@ -24,6 +24,7 @@ registerForm.addEventListener("submit", async (event) => {
 
     if (!response.ok) {
       message.textContent = result.message || "Registration failed";
+      return;
     }
 
     // if registeration successful, redirect to dashboard

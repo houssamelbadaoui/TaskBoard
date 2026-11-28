@@ -4,7 +4,6 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import authRoute from "./routes/auth.register"; // endpoint for registration
-import { requireAuth } from "./middleware/require-auth.js"; // authentication middleware
 
 const app = express();
 

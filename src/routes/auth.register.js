@@ -35,14 +35,14 @@ router.post("/register", async (req, res, next) => {
     }
 
     // hash the password before storing it
-    const hashedPassword = await bcrypt.hash(password, 12);
+    const passwordHash = await bcrypt.hash(password, 12);
 
     // create new user and store it in postgreSQL
     const user = await prisma.user.create({
       data: {
         name,
         email,
-        hashedPassword,
+        passwordHash,
       },
       select: {
         id: true,
