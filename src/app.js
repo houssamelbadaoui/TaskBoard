@@ -6,6 +6,11 @@ import { fileURLToPath } from "node:url";
 import registerRoute from "./routes/auth.register"; // endpoint for registration
 import loginRoute from "./routes/auth.login";
 
+import projectRoute from "./routes/projects.route";
+import cardsRoute from "./routes/cards.route";
+
+import { requireAuth, requirePageAuth } from "./middleware/require-auth";
+
 const app = express();
 
 const __filename = fileURLToPath(import.meta.url);
@@ -47,6 +52,17 @@ app.get("/register", (req, res) => {
 app.get("/login", (req, res) => {
   res.sendFile(path.join(publicPath, "pages", "login.html"));
 });
+
+// protected dashboard page
+app.get("/dashboard", requirePageAuth, (req, res) => {
+  res.sendFile(path.join(privatePath, "pages", "dashboard.html"));
+});
+
+// projects page api
+app.use("/api/projects", requireAuth, projectRoute);
+
+// protected collabiration cards
+app.use("/api/cards", requireAuth, cardsRoute);
 
 app.use(express.static(publicPath));
 
