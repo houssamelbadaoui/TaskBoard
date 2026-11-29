@@ -1,6 +1,8 @@
 import { Router } from "express";
 import prisma from "../lib/prisma";
 
+import { createProjectSchema } from "../zodSchemas/project.schema"; // validating schema
+
 const router = Router();
 
 // create the get endpoint to get all projects
@@ -27,6 +29,63 @@ router.get("/", async (req, res, next) => {
     });
 
     return res.status(200).json({ projects });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// POST api endpoint to post and save a project
+router.post("/", async (req, res, next) => {
+  try {
+    // validate the submited data
+    const result = createProjectSchema.safeParse(req.body);
+
+    if (!result.success) {
+      return res.status(400).json({
+        message: "Invalid project data.",
+        errors: result.error.issues,
+      });
+    }
+
+    // we get the validated data
+    const { name, description } = result.data;
+
+    // get the logged in user from the session
+    const userId = req.session.userId;
+
+    // create project and its default columns
+    const project = await prisma.$transaction(async (tx) => {
+      // first operation
+      const newProject = await tx.project.create({
+        data: {
+          name,
+          description: description || null,
+          ownerId: userId,
+        },
+      });
+
+      // create the project columns
+      await tx.column.createMany({
+        data: [
+          { name: "Ideas", projectId: newProject.id },
+          { name: "To do", projectId: newProject.id },
+          { name: "Doing", projectId: newProject.id },
+          { name: "Done", projectId: newProject.id },
+        ],
+      });
+
+      return newProject;
+    });
+
+    return res.status(201).json({
+      message: "Project created successfully",
+      project: {
+        id: project.id,
+        name: project.name,
+        description: project.description,
+        createdAt: project.createdAt,
+      },
+    });
   } catch (error) {
     next(error);
   }

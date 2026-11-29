@@ -3,6 +3,9 @@ const collaboratingCardsContainer = document.getElementById(
   "collaboratingCardsContainer",
 );
 
+const createProjectForm = document.getElementById("createProjectForm");
+const projectMessage = document.getElementById("projectMessage");
+
 // helper function to fetch from API
 async function fetchData(url) {
   const response = await fetch(url, {
@@ -11,7 +14,7 @@ async function fetchData(url) {
   });
 
   // json
-  const result = response.json();
+  const result = await response.json();
 
   if (!response.ok) {
     throw new Error(result.message || "Something went wrong");
@@ -152,6 +155,57 @@ async function loadCollaboratingCards() {
     );
   }
 }
+
+// event listener to the form, send api post request to save a new project
+createProjectForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  // clear any previous message
+  projectMessage.textContent = "";
+  projectMessage.className = "";
+
+  // form values
+  const formData = new FormData(createProjectForm);
+
+  try {
+    // send data to the backend
+    const response = await fetch("/api/projects", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      credentials: "same-origin",
+      body: JSON.stringify(Object.fromEntries(formData.entries())),
+    });
+
+    const result = await response.json();
+
+    // validate and display a message
+    if (!response.ok) {
+      projectMessage.textContent =
+        result.message || "Unable to create project.";
+      projectMessage.className = "text-danger small";
+      return;
+    }
+
+    // clear the form
+    createProjectForm.reset();
+
+    // Close the Bootstrap modal
+    const modalElement = document.getElementById("createProjectModal");
+    const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+
+    modal.hide();
+
+    // Reload projects so the new project appears
+    await loadProjects();
+  } catch (error) {
+    console.error("Error creating project:", error);
+
+    projectMessage.textContent = "Something went wrong. Please try again.";
+    projectMessage.className = "text-danger small";
+  }
+});
 
 loadProjects();
 loadCollaboratingCards();
