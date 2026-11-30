@@ -2,6 +2,8 @@ import { Router } from "express";
 import prisma from "../lib/prisma";
 import path from "node:path";
 
+import { privatePath } from "../config/paths";
+
 const router = Router();
 
 // api endpoint to return project page, we get project id from params of the URL

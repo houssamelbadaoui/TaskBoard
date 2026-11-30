@@ -1,7 +1,6 @@
 import express from "express";
 import session from "express-session";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
 import registerRoute from "./routes/auth.register"; // endpoint for registration
 import loginRoute from "./routes/auth.login";
@@ -13,13 +12,9 @@ import projectRoute from "./routes/project.route";
 
 import { requireAuth, requirePageAuth } from "./middleware/require-auth";
 
+import { publicPath, privatePath } from "./config/paths";
+
 const app = express();
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-const publicPath = path.join(__dirname, "../public"); // public files
-const privatePath = path.join(__dirname, "../private"); // private files
 
 // middleware to parse json request bodies
 app.use(express.json());
