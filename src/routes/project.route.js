@@ -4,6 +4,9 @@ import path from "node:path";
 
 import { privatePath } from "../config/paths";
 
+import { createTaskSchema } from "../zodSchemas/card.validation"; // validate adding tasks input
+
+
 const router = Router();
 
 // api endpoint to return project page, we get project id from params of the URL
@@ -33,6 +36,88 @@ router.get("/:projectId", async (req, res, next) => {
     }
 
     return res.sendFile(path.join(privatePath, "pages", "project.html"));
+  } catch (error) {
+    next(error);
+  }
+});
+
+// POST to create a new task TODO
+router.post("/:projectId/cards", async (req, res, next) => {
+  try {
+    // validate the project id
+    const projectId = Number(req.params.projectId);
+
+    if (!Number.isInteger(projectId) || projectId <= 0) {
+      return res.status(400).json({ message: "Invalid project ID" });
+    }
+
+    // validate the body using zod
+    const validatedBody = createTaskSchema.safeParse(req.body);
+
+    if (!validatedBody.success) {
+      return res.status(400).json({
+        message: "Invalid task data.",
+        errors: validatedBody.error.issues,
+      });
+    }
+
+    // retrieve the validated data
+    const { title, description, objectives } = validatedBody.data;
+
+    // get the users id from thr session
+    const userId = req.session.userId;
+
+    // verify the the project belong to the user
+    const project = await prisma.project.findFirst({
+      where: {
+        id: projectId,
+        ownerId: userId,
+      },
+    });
+
+    if (!project) {
+      return res.status(404).json({
+        message: "Project not found",
+      });
+    }
+
+    // find the todo column that belong to this project
+    const todoColumn = await prisma.column.findFirst({
+      where: {
+        projectId: projectId,
+        name: "To do",
+      },
+    });
+
+    if (!todoColumn) {
+      return res.status(404).json({
+        message: "To do column not found.",
+      });
+    }
+
+    // create the card and its objetives
+    const card = await prisma.card.create({
+      data: {
+        title,
+        description,
+        ownerId: userId,
+        columnId: todoColumn.id,
+
+        objectives: {
+          create: objectives.map((objective) => ({
+            description: objective,
+          })),
+        },
+      },
+      include: {
+        objectives: true,
+      },
+    });
+
+    return res.status(201).json({
+      message: "Task created successfully.",
+      card,
+    });
   } catch (error) {
     next(error);
   }
