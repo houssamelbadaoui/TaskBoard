@@ -154,4 +154,58 @@ router.post("/:projectId/cards", async (req, res, next) => {
   }
 });
 
+// GET endpoint to get a projects cards, all cards
+router.get("/:projectId/cards", async (req, res, next) => {
+  try {
+    // project ID
+    const projectId = Number(req.params.projectId);
+
+    // user id
+    const userId = req.session.userId;
+
+    // validate that the project belong to that user
+    const project = await prisma.project.findFirst({
+      where: {
+        id: projectId,
+        ownerId: userId,
+      },
+    });
+
+    if (!project) {
+      req.status(404).json({ message: "Project not found" });
+    }
+
+    // now we retrieve all cards belonging to that project
+    const cards = await prisma.card.findMany({
+      where: {
+        column: {
+          projectId: projectId,
+        },
+      },
+      include: {
+        column: {
+          // we include the column name
+          select: {
+            name: true,
+          },
+        },
+        objectives: {
+          // objectives
+          select: {
+            id: true,
+            description: true,
+            isCompleted: true,
+          },
+        },
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
+
+    res.status(200).json(cards);
+  } catch (error) {
+    next(error);
+  }
+});
 export default router;

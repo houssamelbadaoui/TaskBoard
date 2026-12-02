@@ -5,6 +5,12 @@ const taskForm = document.getElementById("taskForm"); // Select the task form
 
 const projectName = document.getElementById("projectName"); // to display project name
 
+// select cards containers
+const ideasCards = document.getElementById("ideasCards");
+const todoCards = document.getElementById("todoCards");
+const doingCards = document.getElementById("doingCards");
+const doneCards = document.getElementById("doneCards");
+
 // add event listener to the task form
 taskForm.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -88,6 +94,29 @@ async function loadProject() {
     console.error(error);
     projectName.textContent = "Project not found";
   }
+}
+
+// helper function that take card details and build a card
+function createCardElement(card) {
+  const cardElement = document.createElement("div"); // container
+
+  cardElement.className = "card mb-3"; // bootstrap card componenet
+
+  const cardBody = document.createElement("div");
+  cardBody.className = "card-body";
+
+  const cardTitle = document.createElement("h5"); // the title
+  cardTitle.className = "card-title";
+  cardTitle.textContent = card.title;
+
+  const cardDescr = document.createElement("p");
+  cardDescr.className = "card-text text-secondary";
+  cardDescr.textContent = cardDescr || "";
+
+  cardBody.append(cardTitle, cardDescr); // append the title and description to the body container
+  cardElement.append(cardBody);
+
+  return cardElement;
 }
 
 loadProject();
