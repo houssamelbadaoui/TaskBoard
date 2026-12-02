@@ -6,7 +6,6 @@ import { privatePath } from "../config/paths";
 
 import { createTaskSchema } from "../zodSchemas/card.validation"; // validate adding tasks input
 
-
 const router = Router();
 
 // api endpoint to return project page, we get project id from params of the URL
@@ -36,6 +35,38 @@ router.get("/:projectId", async (req, res, next) => {
     }
 
     return res.sendFile(path.join(privatePath, "pages", "project.html"));
+  } catch (error) {
+    next(error);
+  }
+});
+
+//  GET project details, to render the name and project details on the project page
+router.get("/:projectId/details", async (req, res, next) => {
+  try {
+    // get project id
+    const projectId = Number(req.params.projectId);
+    const userId = req.session.userId; // user id from the session
+
+    // we find the project in db and validate that it belongs to the userId
+    const project = await prisma.project.findFirst({
+      where: {
+        id: projectId,
+        ownerId: userId,
+      },
+      select: {
+        id: true,
+        name: true,
+        description: true,
+      },
+    });
+
+    if (!project) {
+      res.status(404).json({
+        message: "Project not found",
+      });
+    }
+
+    return res.status(200).json(project);
   } catch (error) {
     next(error);
   }

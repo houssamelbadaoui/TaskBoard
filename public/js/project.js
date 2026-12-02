@@ -3,6 +3,8 @@ const addObjetiveBtn = document.getElementById("addObjectiveBtn"); // add button
 
 const taskForm = document.getElementById("taskForm"); // Select the task form
 
+const projectName = document.getElementById("projectName"); // to display project name
+
 // add event listener to the task form
 taskForm.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -67,3 +69,25 @@ function addObjetive() {
 
 // Listen to the click of add objetive button
 addObjetiveBtn.addEventListener("click", addObjetive);
+
+// helper function to send request to project api and get project details
+async function loadProject() {
+  const projectId = window.location.pathname.split("/").pop(); // project id from the url
+
+  try {
+    const response = await fetch(`/projects/${projectId}/details`);
+
+    if (!response.ok) {
+      throw new Error("Could not load project.");
+    }
+
+    const project = await response.json();
+
+    projectName.textContent = project.name;
+  } catch (error) {
+    console.error(error);
+    projectName.textContent = "Project not found";
+  }
+}
+
+loadProject();
