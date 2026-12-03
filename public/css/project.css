@@ -45,3 +45,7 @@
   background-color: #1e40af;
   color: white;
 }
+
+.card.dragging {
+  opacity: 0.5;
+}

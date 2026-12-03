@@ -145,6 +145,23 @@ function createCardElement(card) {
 
   cardElement.className = "card mb-3"; // bootstrap card componenet
 
+  // we make a card draggable
+  cardElement.draggable = card.column.name !== "Ideas"; // if column name is Ideas then draggable = false
+  cardElement.dataset.cardId = card.id;
+
+  // add event listener to card element, when drag start we add a class and set dataTranfer
+  cardElement.addEventListener("dragstart", (event) => {
+    event.dataTransfer.setData("text/plain", String(card.id));
+    event.dataTransfer.effectAllowed = "move";
+
+    cardElement.classList.add("dragging");
+  });
+
+  // another event listener when dragend we remove class
+  cardElement.addEventListener("dragend", () => {
+    cardElement.classList.remove("dragging");
+  });
+
   const cardBody = document.createElement("div");
   cardBody.className = "card-body";
 
@@ -249,6 +266,61 @@ async function deleteCard(cardId) {
     await loadCards();
   } catch (error) {
     console.error("Error deleting card:", error);
+  }
+}
+
+// we add a list that will have columns where we can drag and drop
+const dropZone = [
+  { element: todoCards, column: "To do" },
+  { element: doingCards, column: "Doing" },
+  { element: doneCards, column: "Done" },
+];
+
+// loop through the zones and we add event listener dragover and drop
+dropZone.forEach((zone) => {
+  // dragover
+  zone.element.addEventListener("dragover", (event) => {
+    event.preventDefault();
+  });
+
+  // handle the drop
+  zone.element.addEventListener("drop", async (event) => {
+    event.preventDefault();
+
+    const cardId = Number(event.dataTransfer.getData("text/plain")); // we get the card id from data transfer
+
+    // call move card function that communicate the change to the api
+    await moveCard(cardId, zone.column);
+  });
+});
+
+// function that receive the card id and zone where card move, and we send it to the backend that will change card column name
+async function moveCard(cardId, newColumn) {
+  // project id
+  const projectId = Number(window.location.pathname.split("/").pop());
+
+  try {
+    const response = await fetch(
+      `/projects/${projectId}/cards/${cardId}/move`,
+      {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ column: newColumn }),
+      },
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.message || "Could not move card.");
+    }
+
+    await loadCards();
+  } catch (error) {
+    console.error("Error moving card:", error);
+    await loadCards();
   }
 }
 

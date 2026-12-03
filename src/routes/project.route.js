@@ -263,4 +263,90 @@ router.delete("/:projectId/cards/:cardId", async (req, res, next) => {
     next(error);
   }
 });
+
+// PATCH endpoint to move a card from column to another
+router.patch("/:projectId/cards/:cardId/move", async (req, res, next) => {
+  try {
+    // get project id and card id from params
+    const projectId = Number(req.params.projectId);
+    const cardId = Number(req.params.cardId);
+
+    // user id from the session
+    const userId = req.session.userId;
+
+    // read column from the body
+    const { column } = req.body;
+
+    // we only allow moves into to do and doing and done
+    if (!["To do", "Doing", "Done"].includes(column)) {
+      return res.status(400).json({
+        message: "Invalid destination column.",
+      });
+    }
+
+    // check project belong to the user
+    const project = await prisma.project.findFirst({
+      where: {
+        id: projectId,
+        ownerId: userId,
+      },
+    });
+
+    if (!project) {
+      return res.status(404).json({
+        message: "Project not found.",
+      });
+    }
+
+    // Find the card in this project, owned by this user
+    const card = await prisma.card.findFirst({
+      where: {
+        id: cardId,
+        ownerId: userId,
+        column: {
+          projectId: projectId,
+        },
+      },
+    });
+
+    if (!card) {
+      return res.status(404).json({
+        message: "Card not found.",
+      });
+    }
+
+    // Find the destination column belonging to this project
+    const targetColumn = await prisma.column.findUnique({
+      where: {
+        projectId_name: {
+          projectId,
+          name: column,
+        },
+      },
+    });
+
+    if (!targetColumn) {
+      return res.status(404).json({
+        message: "Destination column not found.",
+      });
+    }
+
+    // Update the card's column
+    const updatedCard = await prisma.card.update({
+      where: {
+        id: cardId,
+      },
+      data: {
+        columnId: targetColumn.id,
+      },
+    });
+
+    return res.status(200).json({
+      message: "Card moved successfully.",
+      card: updatedCard,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
 export default router;
