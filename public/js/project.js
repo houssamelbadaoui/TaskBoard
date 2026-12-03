@@ -148,15 +148,32 @@ function createCardElement(card) {
   const cardBody = document.createElement("div");
   cardBody.className = "card-body";
 
+  const cardHeader = document.createElement("div"); // a containter for the header ( title and delete icon)
+  cardHeader.className =
+    "d-flex justify-content-between align-items-center mb-2 ";
+
   const cardTitle = document.createElement("h5"); // the title
   cardTitle.className = "card-title";
   cardTitle.textContent = card.title;
+
+  // delete btn
+  const deleteBtn = document.createElement("button");
+  deleteBtn.type = "button";
+  deleteBtn.className = "btn btn-sm btn-outline-danger";
+  deleteBtn.setAttribute("aria-label", "Delete card");
+  deleteBtn.innerHTML = '<i class="bi bi-trash"></i>';
+
+  // add event listener when the delete button is clicked we call deletecard function that get cards id
+  deleteBtn.addEventListener("click", () => {
+    deleteCard(card.id);
+  });
 
   const cardDescr = document.createElement("p");
   cardDescr.className = "card-text text-secondary";
   cardDescr.textContent = card.description || "";
 
-  cardBody.append(cardTitle, cardDescr); // append the title and description to the body container
+  cardHeader.append(cardTitle, deleteBtn); // append title and button inisde header
+  cardBody.append(cardHeader, cardDescr); // append the header and description to the body container
   cardElement.append(cardBody);
 
   return cardElement;
@@ -210,6 +227,28 @@ async function loadCards() {
     displayCards(cards);
   } catch (error) {
     console.error("Error loading cards:", error);
+  }
+}
+
+// helper function that delete a card, it gets card id, send delete request to the backend and delete
+async function deleteCard(cardId) {
+  // project id
+  const projectId = Number(window.location.pathname.split("/").pop());
+
+  try {
+    const response = await fetch(`/projects/${projectId}/cards/${cardId}`, {
+      method: "DELETE",
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.message || "Could not delete card");
+    }
+
+    await loadCards();
+  } catch (error) {
+    console.error("Error deleting card:", error);
   }
 }
 

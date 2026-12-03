@@ -5,6 +5,7 @@ import path from "node:path";
 import { privatePath } from "../config/paths";
 
 import { createTaskSchema } from "../zodSchemas/card.validation"; // validate adding tasks input
+import { number } from "zod";
 
 const router = Router();
 
@@ -206,6 +207,58 @@ router.get("/:projectId/cards", async (req, res, next) => {
     });
 
     res.status(200).json(cards);
+  } catch (error) {
+    next(error);
+  }
+});
+
+// DELETE endpoint
+router.delete("/:projectId/cards/:cardId", async (req, res, next) => {
+  try {
+    // get card id and project id from params
+    const projectId = Number(req.params.projectId);
+    const cardId = Number(req.params.cardId);
+
+    // user id from the session
+    const userId = req.session.userId;
+
+    // verify that the project belong to that user
+    const project = await prisma.project.findFirst({
+      where: {
+        id: projectId,
+        ownerId: userId,
+      },
+    });
+
+    if (!project) {
+      return res.status(404).json({ message: "Project not found" });
+    }
+
+    // find the card and validate that it belongs to that project
+    const card = await prisma.card.findFirst({
+      where: {
+        id: cardId,
+        ownerId: userId,
+        column: {
+          projectId: projectId,
+        },
+      },
+    });
+
+    if (!card) {
+      return res.status(404).json({ message: "Card not found" });
+    }
+
+    // delete the card
+    await prisma.card.delete({
+      where: {
+        id: cardId,
+      },
+    });
+
+    return res.status(200).json({
+      message: "Card deleted successfully.",
+    });
   } catch (error) {
     next(error);
   }
