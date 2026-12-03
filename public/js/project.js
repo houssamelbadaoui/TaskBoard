@@ -2,6 +2,7 @@ const objetivesContainer = document.getElementById("objectivesContainer"); // se
 const addObjetiveBtn = document.getElementById("addObjectiveBtn"); // add button
 
 const taskForm = document.getElementById("taskForm"); // Select the task form
+const ideaForm = document.getElementById("ideaForm"); // form to add an idea
 
 const projectName = document.getElementById("projectName"); // to display project name
 
@@ -34,6 +35,7 @@ taskForm.addEventListener("submit", async (event) => {
     title,
     description,
     objectives,
+    column: "To do",
   };
 
   // we need the project ID to send to the api
@@ -52,12 +54,53 @@ taskForm.addEventListener("submit", async (event) => {
       throw new Error(result.message || "Could not create task.");
     }
 
-    console.log("Task created: ", result);
-
     taskForm.reset(); // reset the form
+    loadCards(); // we load cards from db
     objetivesContainer.innerHTML = "";
   } catch (error) {
     console.error("Error creating task: ", error);
+  }
+});
+
+// event listener in the idea form so we can add a card in the ideas container
+ideaForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  // retrive the data of the idea
+  const title = document.getElementById("ideaTitle").value.trim();
+  const description = document.getElementById("ideaDescription").value.trim();
+
+  // project id
+  const projectId = Number(window.location.pathname.split("/").pop());
+
+  // structure the data
+  const ideaData = {
+    title,
+    description,
+    column: "Ideas",
+  };
+
+  // send data to the api endpoint
+  try {
+    const response = await fetch(`/projects/${projectId}/cards`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(ideaData),
+    });
+
+    const resutl = await response.json();
+
+    if (!response.ok) {
+      throw new Error(resutl.message || "Could not create idea.");
+    }
+
+    ideaForm.reset(); // reset the form
+
+    loadCards(); // load cards
+  } catch (error) {
+    console.error("Error creating idea:", error);
   }
 });
 
@@ -111,7 +154,7 @@ function createCardElement(card) {
 
   const cardDescr = document.createElement("p");
   cardDescr.className = "card-text text-secondary";
-  cardDescr.textContent = cardDescr || "";
+  cardDescr.textContent = card.description || "";
 
   cardBody.append(cardTitle, cardDescr); // append the title and description to the body container
   cardElement.append(cardBody);
@@ -119,4 +162,56 @@ function createCardElement(card) {
   return cardElement;
 }
 
+// helper function that get cards and display each card or the right column where card belong to
+function displayCards(cards) {
+  // we empty the containers
+  ideasCards.innerHTML = "";
+  todoCards.innerHTML = "";
+  doingCards.innerHTML = "";
+  doneCards.innerHTML = "";
+
+  // loop through cards
+  cards.forEach((card) => {
+    // create a boostrap card element for each card
+    const cardElement = createCardElement(card);
+
+    // we use a switch to display a card inisde the right column depending of the column each card belongs to
+    switch (card.column.name) {
+      case "Ideas":
+        ideasCards.append(cardElement);
+        break;
+      case "To do":
+        todoCards.append(cardElement);
+        break;
+      case "Doing":
+        doingCards.append(cardElement);
+        break;
+      case "Done":
+        doneCards.append(cardElement);
+        break;
+    }
+  });
+}
+
+// Fetch cards and display them
+async function loadCards() {
+  // project ID
+  const projectId = Number(window.location.pathname.split("/").pop());
+  try {
+    // send request to the api endpoint and the project id
+    const response = await fetch(`/projects/${projectId}/cards`);
+    if (!response.ok) {
+      throw new Error("Could not load cards");
+    }
+
+    const cards = await response.json();
+
+    // call display cards function
+    displayCards(cards);
+  } catch (error) {
+    console.error("Error loading cards:", error);
+  }
+}
+
 loadProject();
+loadCards();

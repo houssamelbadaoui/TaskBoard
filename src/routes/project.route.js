@@ -61,7 +61,7 @@ router.get("/:projectId/details", async (req, res, next) => {
     });
 
     if (!project) {
-      res.status(404).json({
+      return res.status(404).json({
         message: "Project not found",
       });
     }
@@ -93,7 +93,7 @@ router.post("/:projectId/cards", async (req, res, next) => {
     }
 
     // retrieve the validated data
-    const { title, description, objectives } = validatedBody.data;
+    const { title, description, objectives, column } = validatedBody.data;
 
     // get the users id from thr session
     const userId = req.session.userId;
@@ -113,14 +113,16 @@ router.post("/:projectId/cards", async (req, res, next) => {
     }
 
     // find the todo column that belong to this project
-    const todoColumn = await prisma.column.findFirst({
+    const targetColumn = await prisma.column.findUnique({
       where: {
-        projectId: projectId,
-        name: "To do",
+        projectId_name: {
+          projectId: projectId,
+          name: column,
+        },
       },
     });
 
-    if (!todoColumn) {
+    if (!targetColumn) {
       return res.status(404).json({
         message: "To do column not found.",
       });
@@ -132,7 +134,7 @@ router.post("/:projectId/cards", async (req, res, next) => {
         title,
         description,
         ownerId: userId,
-        columnId: todoColumn.id,
+        columnId: targetColumn.id,
 
         objectives: {
           create: objectives.map((objective) => ({
@@ -172,7 +174,7 @@ router.get("/:projectId/cards", async (req, res, next) => {
     });
 
     if (!project) {
-      req.status(404).json({ message: "Project not found" });
+      return res.status(404).json({ message: "Project not found" });
     }
 
     // now we retrieve all cards belonging to that project
