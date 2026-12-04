@@ -12,6 +12,18 @@ const todoCards = document.getElementById("todoCards");
 const doingCards = document.getElementById("doingCards");
 const doneCards = document.getElementById("doneCards");
 
+// selectors for the cards details modal and container
+const cardDetailsModalElement = document.getElementById("cardDetailsModal");
+const cardDetailsModal = new bootstrap.Modal(cardDetailsModalElement); // so we can open the boostrap modal from js
+const detailCardTitle = document.getElementById("detailCardTitle");
+const detailCardDescription = document.getElementById("detailCardDescription");
+const detailCardObjectives = document.getElementById("detailCardObjectives");
+
+// objectives section container so we can hide all section when there is no objectives
+const detailObjectivesSection = document.getElementById(
+  "detailObjectivesSection",
+);
+
 // add event listener to the task form
 taskForm.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -143,6 +155,11 @@ async function loadProject() {
 function createCardElement(card) {
   const cardElement = document.createElement("div"); // container
 
+  cardElement.style.cursor = "pointer";
+  cardElement.addEventListener("click", () => {
+    openCardDetails(card.id);
+  });
+
   cardElement.className = "card mb-3"; // bootstrap card componenet
 
   // we make a card draggable
@@ -181,7 +198,8 @@ function createCardElement(card) {
   deleteBtn.innerHTML = '<i class="bi bi-trash"></i>';
 
   // add event listener when the delete button is clicked we call deletecard function that get cards id
-  deleteBtn.addEventListener("click", () => {
+  deleteBtn.addEventListener("click", (event) => {
+    event.stopPropagation(); // to stop the click from bublling up to the parent card
     deleteCard(card.id);
   });
 
@@ -328,6 +346,64 @@ async function moveCard(cardId, newColumn) {
   } catch (error) {
     console.error("Error moving card:", error);
     await loadCards();
+  }
+}
+
+/**
+ * a function that called when a card is clicked
+ * call api endpoint that gets cards details and open a modal and display card details
+ */
+
+async function openCardDetails(cardId) {
+  const projectId = Number(window.location.pathname.split("/").pop());
+
+  try {
+    const response = await fetch(`/projects/${projectId}/cards/${cardId}`); // get the cards
+
+    const card = await response.json(); // parse the answer into json
+
+    if (!response.ok) {
+      throw new Error(card.message || "Could not load card.");
+    }
+
+    // display card title
+    detailCardTitle.textContent = card.title;
+
+    // description
+    detailCardDescription.textContent =
+      card.description || "No description provided.";
+
+    detailCardObjectives.innerHTML = "";
+
+    // Objectives
+    if (card.objectives.length === 0) {
+      detailObjectivesSection.style.display = "None"; // hide objectives section
+    } else {
+      detailObjectivesSection.style.display = "block";
+
+      card.objectives.forEach((obj) => {
+        const objectiveElement = document.createElement("div");
+        objectiveElement.className = "form-check mb-2";
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.className = "form-check-input";
+        checkbox.checked = obj.isCompleted;
+        checkbox.disabled = true;
+
+        const label = document.createElement("label");
+        label.className = "form-check-label";
+        label.textContent = obj.description;
+
+        objectiveElement.append(checkbox, label);
+
+        detailCardObjectives.append(objectiveElement);
+      });
+    }
+    // open the modal
+    cardDetailsModal.show();
+  } catch (error) {
+    console.error("Error opening card:", error);
   }
 }
 

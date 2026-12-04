@@ -349,4 +349,62 @@ router.patch("/:projectId/cards/:cardId/move", async (req, res, next) => {
     next(error);
   }
 });
+
+// get endpoint to get a card details
+router.get("/:projectId/cards/:cardId", async (req, res, next) => {
+  try {
+    // ids
+    const projectID = Number(req.params.projectId);
+    const cardId = Number(req.params.cardId);
+    const userId = req.session.userId;
+
+    // verify that user own that project
+    const project = await prisma.project.findFirst({
+      where: {
+        id: projectID,
+        ownerId: userId,
+      },
+    });
+
+    if (!project) {
+      return res.status(404).json({
+        message: "Project not found.",
+      });
+    }
+
+    // find card belonging to this project
+    const card = await prisma.card.findFirst({
+      where: {
+        id: cardId,
+        column: {
+          projectId: projectID,
+        },
+      },
+      include: {
+        column: {
+          select: {
+            name: true,
+          },
+        },
+        objectives: {
+          select: {
+            id: true,
+            description: true,
+            isCompleted: true,
+          },
+        },
+      },
+    });
+
+    if (!card) {
+      return res.status(404).json({
+        message: "Card not found.",
+      });
+    }
+
+    return res.status(200).json(card);
+  } catch (error) {
+    next(error);
+  }
+});
 export default router;
