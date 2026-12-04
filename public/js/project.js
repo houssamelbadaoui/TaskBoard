@@ -24,6 +24,15 @@ const detailObjectivesSection = document.getElementById(
   "detailObjectivesSection",
 );
 
+// collaborator section selectors
+const detailCardCollaborators = document.getElementById(
+  "detailCardCollaborators",
+); // collaborators container
+const collaboratorCount = document.getElementById("collaboratorCount"); // stats: how many collaborator
+const addCollaboratorForm = document.getElementById("addCollaboratorForm"); // form
+const collaboratorEmail = document.getElementById("collaboratorEmail"); // email input
+const collaboratorMessage = document.getElementById("collaboratorMessage"); // status message
+
 // add event listener to the task form
 taskForm.addEventListener("submit", async (event) => {
   event.preventDefault();
