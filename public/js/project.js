@@ -207,8 +207,24 @@ function createCardElement(card) {
   cardDescr.className = "card-text text-secondary";
   cardDescr.textContent = card.description || "";
 
+  // add a creation date of a card
+  const cardDate = document.createElement("small");
+  cardDate.className = "text-secondary d-flex align-items-center gap-1 mt-3";
+
+  // bootsrap date icon
+  const calendarIcon = document.createElement("i");
+  calendarIcon.className = "bi bi-calendar3";
+
+  const formattedDate = new Date(card.createdAt).toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+
+  cardDate.append(calendarIcon, document.createTextNode(formattedDate));
+
   cardHeader.append(cardTitle, deleteBtn); // append title and button inisde header
-  cardBody.append(cardHeader, cardDescr); // append the header and description to the body container
+  cardBody.append(cardHeader, cardDescr, cardDate); // append the header and description to the body container
   cardElement.append(cardBody);
 
   return cardElement;
