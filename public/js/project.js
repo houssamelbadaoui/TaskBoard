@@ -405,7 +405,11 @@ async function openCardDetails(cardId) {
         checkbox.type = "checkbox";
         checkbox.className = "form-check-input";
         checkbox.checked = obj.isCompleted;
-        checkbox.disabled = true;
+
+        // event listener to the checkbox
+        checkbox.addEventListener("change", () => {
+          updateObjectiveStatus(obj.id, cardId, checkbox);
+        });
 
         const label = document.createElement("label");
         label.className = "form-check-label";
@@ -420,6 +424,44 @@ async function openCardDetails(cardId) {
     cardDetailsModal.show();
   } catch (error) {
     console.error("Error opening card:", error);
+  }
+}
+
+/**
+ * function that update the status of task objectives, checking and unchecking the box will call this function
+ */
+
+async function updateObjectiveStatus(objectiveId, cardId, checkbox) {
+  const projectId = Number(window.location.pathname.split("/").pop());
+
+  // we store the previous state of the checkbox so in catch we can return it to it previous state
+  const previousState = !checkbox.checked;
+  const isCompleted = checkbox.checked; // if checkbox is checked thats its true if not: false
+
+  checkbox.disabled = true;
+
+  // call the api endpoint
+  try {
+    const response = await fetch(
+      `/projects/${projectId}/cards/${cardId}/objectives/${objectiveId}`,
+      {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ isCompleted }),
+      },
+    );
+
+    const result = await response.json();
+    if (!response.ok) {
+      throw new Error(result.message || "Could not update objective.");
+    }
+  } catch (error) {
+    console.error("Error updating objective:", error);
+    checkbox.checked = previousState;
+  } finally {
+    checkbox.disabled = false;
   }
 }
 

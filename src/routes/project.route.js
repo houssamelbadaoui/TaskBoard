@@ -407,4 +407,83 @@ router.get("/:projectId/cards/:cardId", async (req, res, next) => {
     next(error);
   }
 });
+
+// Patch endpoint that receive the project id and card id and objective id and it complete or uncomplete an card objectives
+router.patch(
+  "/:projectId/cards/:cardId/objectives/:objectiveId",
+  async (req, res, next) => {
+    try {
+      // ids
+      const projectId = Number(req.params.projectId);
+      const cardId = Number(req.params.cardId);
+      const objectiveId = Number(req.params.objectiveId);
+      const userId = req.session.userId;
+
+      // body
+      const { isCompleted } = req.body;
+
+      // we validate that isCompleted is a boolean
+      if (typeof isCompleted !== "boolean") {
+        return res
+          .status(400)
+          .json({ message: "isCompleted must be a boolean" });
+      }
+
+      // Confirm the user owns this project
+      const project = await prisma.project.findFirst({
+        where: {
+          id: projectId,
+          ownerId: userId,
+        },
+      });
+
+      if (!project) {
+        return res.status(404).json({ message: "Project not found." });
+      }
+
+      //  the card belongs to this project
+      const card = await prisma.card.findFirst({
+        where: {
+          id: cardId,
+          column: {
+            projectId: projectId,
+          },
+        },
+      });
+
+      if (!card) {
+        return res.status(404).json({ message: "Card not found." });
+      }
+
+      // validate the objective belongs to this card
+      const objective = await prisma.objective.findFirst({
+        where: {
+          id: objectiveId,
+          cardId: cardId,
+        },
+      });
+
+      if (!objective) {
+        return res.status(404).json({ message: "Objective not found." });
+      }
+
+      // now after all the validation we update the objective
+      const updateObjective = await prisma.objective.update({
+        where: {
+          id: objectiveId,
+        },
+        data: {
+          isCompleted,
+        },
+      });
+
+      return res.status(200).json({
+        message: "Objective updated successfully",
+        objective: updateObjective,
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
 export default router;
