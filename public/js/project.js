@@ -281,12 +281,19 @@ dropZone.forEach((zone) => {
   // dragover
   zone.element.addEventListener("dragover", (event) => {
     event.preventDefault();
+
+    zone.element.classList.add("drop-zone-active"); // add class
+  });
+
+  zone.element.addEventListener("dragleave", () => {
+    zone.element.classList.remove("drop-zone-active");
   });
 
   // handle the drop
   zone.element.addEventListener("drop", async (event) => {
     event.preventDefault();
 
+    zone.element.classList.remove("drop-zone-active");
     const cardId = Number(event.dataTransfer.getData("text/plain")); // we get the card id from data transfer
 
     // call move card function that communicate the change to the api

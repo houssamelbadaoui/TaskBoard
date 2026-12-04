@@ -46,6 +46,25 @@
   color: white;
 }
 
+/* draggable cards */
+.card[draggable="true"] {
+  cursor: grab;
+}
 .card.dragging {
   opacity: 0.5;
+  transform: scale(0.97);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+  cursor: grabbing;
+  transition:
+    trasnform 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.drop-zone-active {
+  background-color: #f3f4f6;
+  border: 2px dashed #6d28d9;
+  border-radius: 10px;
+  transition:
+    background-color 0.2s ease,
+    border 0.2s ease;
 }
