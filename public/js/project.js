@@ -428,6 +428,9 @@ async function openCardDetails(cardId) {
 
         detailCardObjectives.append(objectiveElement);
       });
+
+      // call get collaborators function
+      await loadCollaborators(cardId);
     }
     // open the modal
     cardDetailsModal.show();
@@ -471,6 +474,75 @@ async function updateObjectiveStatus(objectiveId, cardId, checkbox) {
     checkbox.checked = previousState;
   } finally {
     checkbox.disabled = false;
+  }
+}
+
+/**
+ * function that gets cardId and send Get request to the backend, get list of collaborators
+ * and list them inside the collaborators container
+ */
+
+async function loadCollaborators(cardId) {
+  const projectId = Number(window.location.pathname.split("/").pop());
+
+  // show a loading message while getting collaborators
+  detailCardCollaborators.textContent = "Loading collaborators...";
+  detailCardCollaborators.className = "text-secondary small mb-3";
+
+  try {
+    const response = await fetch(
+      `/api/projects/${projectId}/cards/${cardId}/collaborators`,
+    );
+
+    const collaborators = await response.json();
+
+    if (!response.ok) {
+      throw new Error(collaborators.message || "Could not load collaborators.");
+    }
+
+    // update count
+    collaboratorCount.textContent = collaborators.length;
+
+    // clear the loading message
+    detailCardCollaborators.innerHTML = "";
+
+    // in case that there is no collaborators we display a message
+    if (collaborators.length === 0) {
+      detailCardCollaborators.textContent = "There is no collaborators yet.";
+      detailCardCollaborators.className = "text-secondary small mb-3";
+
+      return;
+    }
+
+    // else we display each collaborator in a card
+    collaborators.forEach((collaborator) => {
+      // container
+      const container = document.createElement("div");
+
+      container.className =
+        "d-flex justify-content-between align-items-center mb-2";
+
+      const userInfo = document.createElement("div");
+
+      const userName = document.createElement("div");
+      userName.className = "fw-medium";
+      userName.textContent = collaborator.user.name;
+
+      const userEmail = document.createElement("small");
+      userEmail.className = "text-secondary";
+      userEmail.textContent = collaborator.user.email;
+
+      userInfo.append(userName, userEmail);
+      container.append(userInfo);
+
+      detailCardCollaborators.append(container);
+    });
+  } catch (error) {
+    console.error("Error loading collaborators:", error);
+
+    detailCardCollaborators.textContent = "Could not load collaborators.";
+
+    detailCardCollaborators.className = "text-danger small mb-3";
   }
 }
 

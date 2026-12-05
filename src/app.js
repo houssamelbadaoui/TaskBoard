@@ -14,6 +14,9 @@ import { requireAuth, requirePageAuth } from "./middleware/require-auth";
 
 import { publicPath, privatePath } from "./config/paths";
 
+// collaborators router
+import collaboratorsRoute from "./routes/collaborators.route";
+
 const app = express();
 
 // middleware to parse json request bodies
@@ -63,6 +66,9 @@ app.use("/api/cards", requireAuth, cardsRoute);
 
 // mount project route
 app.use("/projects", requirePageAuth, projectRoute);
+
+// mounth collaborators route
+app.use("/api", requireAuth, collaboratorsRoute);
 
 app.use(express.static(publicPath));
 
