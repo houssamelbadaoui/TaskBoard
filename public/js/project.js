@@ -32,6 +32,7 @@ const collaboratorCount = document.getElementById("collaboratorCount"); // stats
 const addCollaboratorForm = document.getElementById("addCollaboratorForm"); // form
 const collaboratorEmail = document.getElementById("collaboratorEmail"); // email input
 const collaboratorMessage = document.getElementById("collaboratorMessage"); // status message
+const collaboratorBtn = document.getElementById("collaboratorBtn");
 
 // add event listener to the task form
 taskForm.addEventListener("submit", async (event) => {
@@ -382,6 +383,9 @@ async function moveCard(cardId, newColumn) {
 async function openCardDetails(cardId) {
   const projectId = Number(window.location.pathname.split("/").pop());
 
+  // when a card modal is open, we store the card id in the collaborator form
+  addCollaboratorForm.dataset.cardId = cardId;
+
   try {
     const response = await fetch(`/projects/${projectId}/cards/${cardId}`); // get the cards
 
@@ -546,5 +550,58 @@ async function loadCollaborators(cardId) {
   }
 }
 
+/**
+ * thr submit of the add collaborator form send api POST request to save that user as collaborator
+ */
+
+addCollaboratorForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const projectId = Number(window.location.pathname.split("/").pop());
+  const cardId = Number(addCollaboratorForm.dataset.cardId);
+  const email = collaboratorEmail.value.trim();
+
+  collaboratorMessage.textContent = "";
+  collaboratorMessage.className = "small mt-2";
+
+  collaboratorBtn.disabled = true; // disble the btn to not send more than one request
+
+  try {
+    const response = await fetch(
+      `/api/projects/${projectId}/cards/${cardId}/collaborators`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email }),
+      },
+    );
+
+    const result = await response.json();
+    if (!response.ok) {
+      throw new Error(result.message || "could not add collaborator.");
+    }
+
+    // display success message
+    collaboratorMessage.textContent = result.message;
+    collaboratorMessage.classList.add("text-success");
+
+    // clear thr emai input
+    collaboratorEmail.value = "";
+
+    // call the function that load collaborator
+    await loadCollaborators(cardId);
+
+    // Restore the success message after refreshing
+    collaboratorMessage.textContent = result.message;
+    collaboratorMessage.className = "small mt-2 text-success";
+  } catch (error) {
+    collaboratorMessage.textContent = error.message;
+    collaboratorMessage.className = "small mt-2 text-danger";
+  } finally {
+    collaboratorBtn.disabled = false;
+  }
+});
 loadProject();
 loadCards();

@@ -70,4 +70,102 @@ router.get(
   },
 );
 
+// POST endpoint to save a new collaborator
+router.post(
+  "/projects/:projectId/cards/:cardId/collaborators",
+  async (req, res, next) => {
+    try {
+      // ids
+      const projectId = Number(req.params.projectId);
+      const cardId = Number(req.params.cardId);
+      const userId = req.session.userId;
+
+      // email sent in the body
+      const { email } = req.body;
+
+      // verify project
+      const project = await prisma.project.findFirst({
+        where: {
+          id: projectId,
+          ownerId: userId,
+        },
+      });
+
+      if (!project) {
+        return res.status(404).json({
+          message: "Project not found.",
+        });
+      }
+
+      // verify thr card
+      const card = await prisma.card.findFirst({
+        where: {
+          id: cardId,
+          column: {
+            projectId: projectId,
+          },
+        },
+      });
+      if (!card) {
+        return res.status(404).json({
+          message: "Card not found.",
+        });
+      }
+
+      // find the collaborator using the email
+      const collaborator = await prisma.user.findUnique({
+        where: {
+          email: email,
+        },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+        },
+      });
+      if (!collaborator) {
+        return res.status(404).json({
+          message: "No registered user exists with this email.",
+        });
+      }
+
+      // validate that collaborator is not the same as the owner
+      if (collaborator.id === userId) {
+        return res.status(400).json({
+          message: "This email belongs to the project owner.",
+        });
+      }
+
+      // check whether the user is already a collaborator
+      const existingColl = await prisma.cardCollaborator.findUnique({
+        where: {
+          cardId_userId: {
+            cardId: cardId,
+            userId: collaborator.id,
+          },
+        },
+      });
+      if (existingColl) {
+        return res.status(409).json({
+          message: "This user is already collaborating on this card.",
+        });
+      }
+
+      // after all validation we create new collaborator
+      const newCollaborator = await prisma.cardCollaborator.create({
+        data: {
+          cardId: cardId,
+          userId: collaborator.id,
+        },
+      });
+
+      return res
+        .status(200)
+        .json({ message: "Collaborator added successfully" });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
 export default router;
