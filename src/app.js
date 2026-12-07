@@ -17,6 +17,8 @@ import { publicPath, privatePath } from "./config/paths";
 // collaborators router
 import collaboratorsRoute from "./routes/collaborators.route";
 
+import dashboardRoute from "./routes/dashboard.route";
+
 const app = express();
 
 // middleware to parse json request bodies
@@ -69,6 +71,8 @@ app.use("/projects", requirePageAuth, projectRoute);
 
 // mounth collaborators route
 app.use("/api", requireAuth, collaboratorsRoute);
+
+app.use("/api/dashboard", requireAuth, dashboardRoute);
 
 app.use(express.static(publicPath));
 
