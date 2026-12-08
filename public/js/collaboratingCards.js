@@ -2,6 +2,48 @@ const collaboratingCardsContainer = document.getElementById(
   "collaboratingCardsContainer",
 ); // select collaborating crads container
 
+// select card modal selectors
+
+const collaboratingCardModalElement = document.getElementById(
+  "collaboratingCardModal",
+);
+
+const collaboratingCardModal = new bootstrap.Modal(
+  collaboratingCardModalElement,
+);
+
+const collaboratingCardTitle = document.getElementById(
+  "collaboratingCardTitle",
+);
+
+const collaboratingCardDescription = document.getElementById(
+  "collaboratingCardDescription",
+);
+
+const collaboratingCardProject = document.getElementById(
+  "collaboratingCardProject",
+);
+
+const collaboratingCardColumn = document.getElementById(
+  "collaboratingCardColumn",
+);
+
+const collaboratingCardOwner = document.getElementById(
+  "collaboratingCardOwner",
+);
+
+const collaboratingCardObjectives = document.getElementById(
+  "collaboratingCardObjectives",
+);
+
+const collaboratingCardCollaborators = document.getElementById(
+  "collaboratingCardCollaborators",
+);
+
+const collaboratingCardCount = document.getElementById(
+  "collaboratingCardCount",
+);
+
 /**
  * function that call api and get cards the logged in user is collaborating on
  */
@@ -54,6 +96,18 @@ function createCardElement(cards) {
     const cardElement = document.createElement("div");
     cardElement.className = "card h-100 shadow-sm";
 
+    cardElement.style.cursor = "pointer";
+
+    /**
+     * add event listener to each card element created
+     * when clicked it will call funtion that get as params project.id and card.id
+     * and open card modal
+     */
+    const projectId = card.column.project.id;
+    cardElement.addEventListener("click", () => {
+      openCardModal(projectId, card.id);
+    });
+
     const cardBody = document.createElement("div");
     cardBody.className = "card-body";
 
@@ -88,6 +142,103 @@ function createCardElement(cards) {
     column.append(cardElement);
 
     collaboratingCardsContainer.append(column);
+  });
+}
+
+// async funtion that calls api endpoint and get card details and display them inside modal
+async function openCardModal(projectID, cardId) {
+  try {
+    const response = await fetch(`/projects/${projectID}/cards/${cardId}`);
+
+    const card = await response.json();
+
+    if (!response.ok) {
+      throw new Error(card.message || "Could not load card.");
+    }
+
+    collaboratingCardTitle.textContent = card.title;
+
+    collaboratingCardDescription.textContent =
+      card.description || "No description provided.";
+
+    collaboratingCardProject.textContent = card.column.project.name;
+
+    collaboratingCardOwner.textContent = `${card.owner.name} (${card.owner.email})`;
+
+    renderCollaboratingObjectives(card.objectives); // render objectives
+
+    renderCollaboratingUsers(card.collaborators); // collaborators
+
+    // open modal
+    collaboratingCardModal.show();
+  } catch (error) {
+    console.error("Error opening card:", error);
+  }
+}
+
+// function that take objectives and display them inisde card modal
+function renderCollaboratingObjectives(objectives) {
+  collaboratingCardObjectives.innerHTML = "";
+
+  if (objectives.length === 0) {
+    collaboratingCardObjectives.textContent = "No objectives for this card.";
+    return;
+  }
+
+  objectives.forEach((objective) => {
+    const objectiveElement = document.createElement("div");
+    objectiveElement.className = "form-check mb-2";
+
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.className = "form-check-input";
+    checkbox.checked = objective.isCompleted;
+
+    const label = document.createElement("label");
+    label.className = "form-check-label";
+    label.textContent = objective.description;
+
+    objectiveElement.append(checkbox, label);
+
+    if (objective.completedBy) {
+      const completedBy = document.createElement("small");
+      completedBy.className = "d-block text-secondary ms-4";
+
+      completedBy.textContent = `Completed by ${objective.completedBy.name}`;
+
+      objectiveElement.append(completedBy);
+    }
+
+    collaboratingCardObjectives.append(objectiveElement);
+  });
+}
+
+// function that users and display them inisde collaborators container inisde the card modal
+function renderCollaboratingUsers(collaborators) {
+  collaboratingCardCollaborators.innerHTML = "";
+
+  collaboratingCardCount.textContent = collaborators.length;
+
+  if (collaborators.length === 0) {
+    collaboratingCardCollaborators.textContent = "No collaborators.";
+    return;
+  }
+
+  collaborators.forEach((collaborator) => {
+    const collaboratorElement = document.createElement("div");
+    collaboratorElement.className = "mb-2";
+
+    const name = document.createElement("div");
+    name.className = "fw-semibold";
+    name.textContent = collaborator.name;
+
+    const email = document.createElement("small");
+    email.className = "text-secondary";
+    email.textContent = collaborator.email;
+
+    collaboratorElement.append(name, email);
+
+    collaboratingCardCollaborators.append(collaboratorElement);
   });
 }
 

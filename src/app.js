@@ -6,7 +6,6 @@ import registerRoute from "./routes/auth.register"; // endpoint for registration
 import loginRoute from "./routes/auth.login";
 
 import projectsRoute from "./routes/projects.route";
-import cardsRoute from "./routes/cards.route";
 
 import projectRoute from "./routes/project.route";
 
@@ -62,9 +61,6 @@ app.get("/dashboard", requirePageAuth, (req, res) => {
 
 // projects page api
 app.use("/api/projects", requireAuth, projectsRoute);
-
-// protected collabiration cards
-app.use("/api/cards", requireAuth, cardsRoute);
 
 // mount project route
 app.use("/projects", requirePageAuth, projectRoute);

@@ -350,47 +350,75 @@ router.patch("/:projectId/cards/:cardId/move", async (req, res, next) => {
   }
 });
 
-// get endpoint to get a card details
+// get endpoint to get a card details, owner of the card and collaborator also can use this api endpoint
 router.get("/:projectId/cards/:cardId", async (req, res, next) => {
   try {
     // ids
-    const projectID = Number(req.params.projectId);
+    const projectId = Number(req.params.projectId);
     const cardId = Number(req.params.cardId);
     const userId = req.session.userId;
-
-    // verify that user own that project
-    const project = await prisma.project.findFirst({
-      where: {
-        id: projectID,
-        ownerId: userId,
-      },
-    });
-
-    if (!project) {
-      return res.status(404).json({
-        message: "Project not found.",
-      });
-    }
 
     // find card belonging to this project
     const card = await prisma.card.findFirst({
       where: {
         id: cardId,
         column: {
-          projectId: projectID,
+          projectId,
         },
       },
-      include: {
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        createdAt: true,
+
+        ownerId: true,
+        owner: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+          },
+        },
+
         column: {
           select: {
             name: true,
+            project: {
+              select: {
+                id: true,
+                name: true,
+                ownerId: true,
+              },
+            },
           },
         },
+
         objectives: {
           select: {
             id: true,
             description: true,
             isCompleted: true,
+            completedAt: true,
+            completedBy: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+          },
+        },
+
+        collaborators: {
+          select: {
+            userId: true,
+            user: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+              },
+            },
           },
         },
       },
@@ -402,7 +430,26 @@ router.get("/:projectId/cards/:cardId", async (req, res, next) => {
       });
     }
 
-    return res.status(200).json(card);
+    // now we validate that user is owner or collaborator
+    const isCardOWner = card.ownerId === userId;
+    const isCollaborator = card.collaborators.some(
+      (collaborator) => collaborator.userId === userId,
+    );
+
+    if (!isCardOWner && !isCollaborator) {
+      return res
+        .status(403)
+        .json({ message: "You dont have permission to access this card" });
+    }
+    const { ownerId, ...cardDetails } = card;
+
+    return res.status(200).json({
+      ...cardDetails,
+      collaborators: card.collaborators.map(
+        (collaboration) => collaboration.user,
+      ),
+      column: card.column,
+    });
   } catch (error) {
     next(error);
   }

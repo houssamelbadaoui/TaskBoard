@@ -1,7 +1,4 @@
 const projectsContainer = document.getElementById("projectsContainer"); // select the projects container
-const collaboratingCardsContainer = document.getElementById(
-  "collaboratingCardsContainer",
-);
 
 const createProjectForm = document.getElementById("createProjectForm");
 const projectMessage = document.getElementById("projectMessage");
@@ -94,68 +91,6 @@ async function loadProjects() {
   }
 }
 
-// function to load and display cards the user is collaborating on and working on
-async function loadCollaboratingCards() {
-  try {
-    const result = await fetchData("/api/cards/collaborating"); // call the api to get the cards
-
-    const cards = result.cards; // save cards in cards
-
-    collaboratingCardsContainer.replaceChildren(); // empty the container
-
-    // if cards is empty we display a message
-    if (cards.length === 0) {
-      displayMessage(
-        collaboratingCardsContainer,
-        "You aren't collaborating on any cards yet.",
-      );
-
-      return;
-    }
-
-    // for each card we create a container card using bootstrap and display inisde the container
-    cards.forEach((item) => {
-      const column = document.createElement("div");
-      column.className = "col-md-6 col-lg-4";
-
-      const card = document.createElement("div");
-      card.className = "card h-100";
-
-      const cardBody = document.createElement("div");
-      cardBody.className = "card-body";
-
-      const title = document.createElement("h3");
-      title.className = "card-title h5";
-      title.textContent = item.title;
-
-      const description = document.createElement("p");
-      description.className = "card-text text-secondary";
-      description.textContent = item.description || "No description provided.";
-
-      const project = document.createElement("p");
-      project.className = "small mb-1";
-      project.textContent = `Project: ${item.projectName}`;
-
-      const status = document.createElement("span");
-      status.className = "badge text-bg-primary";
-      status.textContent = item.columnName;
-
-      cardBody.append(title, description, project, status);
-      card.appendChild(cardBody);
-      column.appendChild(card);
-
-      collaboratingCardsContainer.appendChild(column);
-    });
-  } catch (error) {
-    console.error("Error loading collaborating cards:", error);
-
-    displayMessage(
-      collaboratingCardsContainer,
-      "Unable to load your collaborating cards. Please try again.",
-    );
-  }
-}
-
 // event listener to the form, send api post request to save a new project
 createProjectForm.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -208,4 +143,3 @@ createProjectForm.addEventListener("submit", async (event) => {
 });
 
 loadProjects();
-loadCollaboratingCards();
