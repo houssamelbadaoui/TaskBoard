@@ -156,14 +156,17 @@ async function openCardModal(projectID, cardId) {
       throw new Error(card.message || "Could not load card.");
     }
 
-    collaboratingCardTitle.textContent = card.title;
+    // now we fill the containers with cards details
+    collaboratingCardTitle.textContent = card.title; // title
 
     collaboratingCardDescription.textContent =
-      card.description || "No description provided.";
+      card.description || "No description provided."; // if description exist we display it if not we let the user know that the description was not provided
 
-    collaboratingCardProject.textContent = card.column.project.name;
+    collaboratingCardProject.textContent = card.column.project.name; // project
 
-    collaboratingCardOwner.textContent = `${card.owner.name} (${card.owner.email})`;
+    collaboratingCardColumn.textContent = card.column.name; // card's column
+
+    collaboratingCardOwner.textContent = `${card.owner.name} (${card.owner.email})`; // cards owner
 
     renderCollaboratingObjectives(card.objectives); // render objectives
 
