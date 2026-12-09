@@ -168,7 +168,7 @@ async function openCardModal(projectID, cardId) {
 
     collaboratingCardOwner.textContent = `${card.owner.name} (${card.owner.email})`; // cards owner
 
-    renderCollaboratingObjectives(card.objectives); // render objectives
+    renderCollaboratingObjectives(card.objectives, cardId, projectID); // render objectives
 
     renderCollaboratingUsers(card.collaborators); // collaborators
 
@@ -180,7 +180,7 @@ async function openCardModal(projectID, cardId) {
 }
 
 // function that take objectives and display them inisde card modal
-function renderCollaboratingObjectives(objectives) {
+function renderCollaboratingObjectives(objectives, cardId, projectId) {
   collaboratingCardObjectives.innerHTML = "";
 
   if (objectives.length === 0) {
@@ -196,6 +196,11 @@ function renderCollaboratingObjectives(objectives) {
     checkbox.type = "checkbox";
     checkbox.className = "form-check-input";
     checkbox.checked = objective.isCompleted;
+
+    // we add event listener to each checkbox
+    checkbox.addEventListener("change", () => {
+      updateObjective(objective.id, cardId, projectId, checkbox);
+    });
 
     const label = document.createElement("label");
     label.className = "form-check-label";
@@ -243,6 +248,43 @@ function renderCollaboratingUsers(collaborators) {
 
     collaboratingCardCollaborators.append(collaboratorElement);
   });
+}
+
+/**
+ * function that get objective id and card id and checkbox and call api endpoint to update that check box in the db when checked
+ */
+
+async function updateObjective(objectiveId, cardId, projectId, checkbox) {
+  // we save the previous state of the checkbox, if some error we restore the original state
+  const previousState = !checkbox.checked;
+  const isCompleted = checkbox.checked;
+
+  checkbox.disabled = true; // disable the checkbox
+
+  try {
+    const response = await fetch(
+      `/projects/${projectId}/cards/${cardId}/objectives/${objectiveId}`,
+      {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ isCompleted }),
+      },
+    );
+
+    const result = await response.json();
+    if (!response.ok) {
+      throw new Error(result.message || "Could not update objective.");
+    }
+  } catch (error) {
+    console.error("Error updating objective:", error);
+
+    // Restore the checkbox if the request failed
+    checkbox.checked = previousState;
+  } finally {
+    checkbox.disabled = false;
+  }
 }
 
 loadCollaboratingCards();

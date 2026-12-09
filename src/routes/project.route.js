@@ -476,18 +476,6 @@ router.patch(
           .json({ message: "isCompleted must be a boolean" });
       }
 
-      // Confirm the user owns this project
-      const project = await prisma.project.findFirst({
-        where: {
-          id: projectId,
-          ownerId: userId,
-        },
-      });
-
-      if (!project) {
-        return res.status(404).json({ message: "Project not found." });
-      }
-
       //  the card belongs to this project
       const card = await prisma.card.findFirst({
         where: {
@@ -496,12 +484,34 @@ router.patch(
             projectId: projectId,
           },
         },
+        select: {
+          id: true,
+          ownerId: true,
+          collaborators: {
+            select: {
+              userId: true,
+            },
+          },
+        },
       });
 
       if (!card) {
         return res.status(404).json({ message: "Card not found." });
       }
 
+      // validate that the user is owner or is collaborating on this card
+      const isCardOwner = card.ownerId === userId;
+      const isCollaborator = card.collaborators.some(
+        (collaborator) => collaborator.userId === userId,
+      );
+
+      if (!isCardOwner && !isCollaborator) {
+        return res
+          .status(403)
+          .json({
+            message: "You don´t have permission to update this objective.",
+          });
+      }
       // validate the objective belongs to this card
       const objective = await prisma.objective.findFirst({
         where: {
