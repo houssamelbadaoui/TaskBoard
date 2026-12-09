@@ -4,6 +4,7 @@ import path from "node:path";
 
 import registerRoute from "./routes/auth.register"; // endpoint for registration
 import loginRoute from "./routes/auth.login";
+import logoutRoute from "./routes/auth.logout";
 
 import projectsRoute from "./routes/projects.route";
 
@@ -43,6 +44,9 @@ app.use("/api/auth", registerRoute);
 
 // mounth login route
 app.use("/api/auth", loginRoute);
+
+// mount logout route
+app.use("/api/auth", logoutRoute);
 
 // serve the register page
 app.get("/register", (req, res) => {
