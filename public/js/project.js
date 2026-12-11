@@ -445,10 +445,9 @@ async function openCardDetails(cardId) {
 
         detailCardObjectives.append(objectiveElement);
       });
-
-      // call get collaborators function
-      await loadCollaborators(cardId);
     }
+    // call get collaborators function
+    await loadCollaborators(cardId);
     // open the modal
     cardDetailsModal.show();
   } catch (error) {
