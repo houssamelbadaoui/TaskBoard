@@ -91,4 +91,34 @@ router.post("/", async (req, res, next) => {
   }
 });
 
+// delete project endpoint
+router.delete("/:projectId", async (req, res, next) => {
+  try {
+    // get project id from params  and user id from the session
+    const projectId = Number(req.params.projectId);
+    const userId = req.session.userId;
+
+    // we delete only if this project belongs to the logged-in user
+    const result = await prisma.project.deleteMany({
+      where: {
+        id: projectId,
+        ownerId: userId,
+      },
+    });
+
+    // if no project matched both conditions
+    if (result.count === 0) {
+      return res.status(404).json({
+        message: "Project not found.",
+      });
+    }
+
+    return res.status(200).json({
+      message: "Project deleted successfully.",
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
 export default router;

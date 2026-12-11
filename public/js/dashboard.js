@@ -3,6 +3,16 @@ const projectsContainer = document.getElementById("projectsContainer"); // selec
 const createProjectForm = document.getElementById("createProjectForm");
 const projectMessage = document.getElementById("projectMessage");
 
+// selector for confirmation modal
+const deleteProjectModalElement = document.getElementById("deleteProjectModal");
+const deleteProjectModal = new bootstrap.Modal(deleteProjectModalElement);
+const confirmDeleteProjectBtn = document.getElementById(
+  "confirmDeleteProjectBtn",
+);
+
+// variable where we save project id
+let projectIdToDelete = null;
+
 // helper function to fetch from API
 async function fetchData(url) {
   const response = await fetch(url, {
@@ -59,10 +69,34 @@ async function loadProjects() {
       const cardBody = document.createElement("div");
       cardBody.className = "card-body";
 
+      // card header: title and delete icon
+      const cardHeader = document.createElement("div");
+      cardHeader.className =
+        "d-flex justify-content-between align-items-center mb-3";
       // card title
       const title = document.createElement("h3");
-      title.className = "card-title h5";
+      title.className = "card-title h5 mb-0";
       title.textContent = project.name;
+
+      // delete icon
+      const deleteBtn = document.createElement("button");
+      deleteBtn.type = "button";
+      deleteBtn.className = "btn btn-sm btn-outline-danger";
+      deleteBtn.setAttribute("aria-label", `Delete ${project.name}`);
+      deleteBtn.title = "Delete project";
+
+      const trashIcon = document.createElement("i");
+      trashIcon.className = "bi bi-trash";
+
+      deleteBtn.appendChild(trashIcon);
+
+      // we add event listener to that buton to delete the ptoject
+      deleteBtn.addEventListener("click", () => {
+        projectIdToDelete = project.id; // save project id
+        deleteProjectModal.show(); // show the confirmation modal
+      });
+
+      cardHeader.append(title, deleteBtn);
 
       // card description
       const description = document.createElement("p");
@@ -75,7 +109,7 @@ async function loadProjects() {
       link.href = `/projects/${project.id}`;
       link.textContent = "Open project";
 
-      cardBody.append(title, description, link);
+      cardBody.append(cardHeader, description, link);
       card.appendChild(cardBody);
       column.appendChild(card);
 
@@ -142,4 +176,33 @@ createProjectForm.addEventListener("submit", async (event) => {
   }
 });
 
+// listen for the confirmation btn to delete a project
+confirmDeleteProjectBtn.addEventListener("click", async () => {
+  if (projectIdToDelete === null) return;
+
+  try {
+    await deleteProject(projectIdToDelete); // we call function to delete project
+
+    deleteProjectModal.hide();
+    projectIdToDelete = null;
+  } catch (error) {
+    console.error("Error deleting project:", error);
+  }
+});
+
+// delete function
+async function deleteProject(projectId) {
+  const response = await fetch(`/api/projects/${projectId}`, {
+    method: "DELETE",
+    credentials: "same-origin",
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.message || "Unable to delete project.");
+  }
+
+  await loadProjects();
+}
 loadProjects();
