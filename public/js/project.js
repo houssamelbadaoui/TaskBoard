@@ -77,6 +77,13 @@ taskForm.addEventListener("submit", async (event) => {
     }
 
     taskForm.reset(); // reset the form
+
+    // hide the modal
+    const taskModalElement = document.getElementById("taskModal");
+    const taskModal = bootstrap.Modal.getOrCreateInstance(taskModalElement);
+
+    // hide
+    taskModal.hide();
     loadCards(); // we load cards from db
     objetivesContainer.innerHTML = "";
   } catch (error) {
@@ -119,6 +126,12 @@ ideaForm.addEventListener("submit", async (event) => {
     }
 
     ideaForm.reset(); // reset the form
+
+    // hide the modal after adding an idea
+    const ideaModalElement = document.getElementById("ideaModal"); // select idea modal
+    const ideaModal = bootstrap.Modal.getOrCreateInstance(ideaModalElement);
+
+    ideaModal.hide();
 
     loadCards(); // load cards
   } catch (error) {
