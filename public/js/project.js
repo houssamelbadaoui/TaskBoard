@@ -550,7 +550,24 @@ async function loadCollaborators(cardId) {
       userEmail.textContent = collaborator.user.email;
 
       userInfo.append(userName, userEmail);
-      container.append(userInfo);
+
+      // delete button
+      const deleteBtn = document.createElement("button");
+      deleteBtn.type = "button";
+      deleteBtn.className = "btn btn-sm btn-outline-danger";
+      deleteBtn.title = "Remove Collaborator";
+
+      const trashIcon = document.createElement("i");
+      trashIcon.className = "bi bi-trash";
+
+      deleteBtn.appendChild(trashIcon);
+
+      // add event listener to the button to delete a collaborator
+      deleteBtn.addEventListener("click", () => {
+        removeCollaborator(collaborator.user.id, cardId);
+      });
+
+      container.append(userInfo, deleteBtn);
 
       detailCardCollaborators.append(container);
     });
@@ -616,5 +633,32 @@ addCollaboratorForm.addEventListener("submit", async (event) => {
     collaboratorBtn.disabled = false;
   }
 });
+
+/**
+ * function that gets collaborator id and card id, send api delete request to the backend
+ * to remove that collaborator
+ */
+
+async function removeCollaborator(collaboratorId, cardId) {
+  try {
+    const response = await fetch(
+      `/api/${cardId}/collaborators/${collaboratorId}`,
+      {
+        method: "DELETE",
+        credentials: "same-origin",
+      },
+    );
+
+    const result = await response.json();
+    if (!response.ok) {
+      throw new Error(result.message || "Unable to remove collaborator.");
+    }
+
+    // load card details again
+    await openCardDetails(cardId);
+  } catch (error) {
+    console.error("Error removing collaborator:", error);
+  }
+}
 loadProject();
 loadCards();

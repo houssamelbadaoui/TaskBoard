@@ -168,4 +168,50 @@ router.post(
   },
 );
 
+// api endpoint to remove a collaborator from a card
+router.delete(
+  "/:cardId/collaborators/:collaboratorId",
+  async (req, res, next) => {
+    try {
+      // card id and collaborator id from params
+      const cardId = Number(req.params.cardId);
+      const collaboratorId = Number(req.params.collaboratorId);
+
+      // user id from session
+      const userId = req.session.userId;
+
+      // find the card
+      const card = await prisma.card.findFirst({
+        where: {
+          id: cardId,
+          ownerId: userId,
+        },
+      });
+
+      if (!card) {
+        return res.status(404).json({ message: "Card not found" });
+      }
+
+      // delete collaborator
+      const result = await prisma.cardCollaborator.deleteMany({
+        where: {
+          cardId: cardId,
+          userId: collaboratorId,
+        },
+      });
+
+      if (result.count === 0) {
+        return res.status(404).json({
+          message: "This user is not a collaborator on this card.",
+        });
+      }
+
+      return res.status(200).json({
+        message: "Collaborator removed successfully.",
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
 export default router;

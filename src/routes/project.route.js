@@ -506,11 +506,9 @@ router.patch(
       );
 
       if (!isCardOwner && !isCollaborator) {
-        return res
-          .status(403)
-          .json({
-            message: "You don´t have permission to update this objective.",
-          });
+        return res.status(403).json({
+          message: "You don´t have permission to update this objective.",
+        });
       }
       // validate the objective belongs to this card
       const objective = await prisma.objective.findFirst({
@@ -543,4 +541,5 @@ router.patch(
     }
   },
 );
+
 export default router;

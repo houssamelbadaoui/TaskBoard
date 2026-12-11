@@ -131,10 +131,6 @@ a {
   letter-spacing: -0.065em;
 }
 
-.hero-title span {
-  color: var(--color-primary);
-}
-
 .hero-description {
   max-width: 34rem;
   color: var(--color-text);
